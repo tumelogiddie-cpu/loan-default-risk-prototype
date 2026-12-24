@@ -3,10 +3,30 @@ import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
+from sklearn.base import BaseEstimator, TransformerMixin
 
-from pipeline_defs import LoanFeatureEngineer, TrainOnlyCityFreqEncoder  # noqa: F401
 
-ARTIFACT_PATH = Path("model/loan_pipeline.joblib")
+# Must exist on the entry module before joblib.load() runs
+class EnsureDataFrame(BaseEstimator, TransformerMixin):
+    def __init__(self, columns=None):
+        self.columns = columns
+
+    def fit(self, X, y=None):
+        return self
+
+    def transform(self, X):
+        if isinstance(X, pd.DataFrame):
+            return X.copy()
+        return pd.DataFrame(X, columns=self.columns)
+
+
+import pipeline_defs  # noqa: F401, E402
+from pipeline_defs import LoanFeatureEngineer, TrainOnlyCityFreqEncoder  # noqa: F401, E402
+
+BASE_DIR = Path(__file__).resolve().parent
+ARTIFACT_PATH = BASE_DIR / "model" / "loan_pipeline.joblib"
+if not ARTIFACT_PATH.exists():
+    ARTIFACT_PATH = BASE_DIR / "loan_pipeline.joblib"
 
 st.set_page_config(page_title="Loan Default Risk Decision-Support Prototype", layout="wide")
 st.title("Loan Default Risk Decision-Support Prototype")
@@ -28,8 +48,6 @@ try:
 except Exception as exc:
     st.error(f"Unable to load pipeline artifact ({type(exc).__name__}): {exc}")
     st.stop()
-
-
 def validate_inputs(payload: dict) -> list[str]:
     errors = []
     if not np.isfinite(payload["Income"]) or payload["Income"] <= 0 or payload["Income"] > 1e8:
