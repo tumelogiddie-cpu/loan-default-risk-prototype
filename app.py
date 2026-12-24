@@ -124,9 +124,7 @@ if submitted:
     }
     errors = validate_inputs(payload)
     if errors:
-        st.warning("Fix these inputs:
-- " + "
-- ".join(errors))
+        st.warning("Fix these inputs:\n- " + "\n- ".join(errors))
     else:
         try:
             raw_df = pd.DataFrame([payload])
